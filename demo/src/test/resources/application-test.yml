@@ -1,0 +1,18 @@
+# Profile for automated tests. The real database comes from Testcontainers (@ServiceConnection
+# overrides these placeholder connection values).
+spring:
+  datasource:
+    url: jdbc:postgresql://replaced-by-testcontainers/test
+    username: test
+    password: test
+
+app:
+  jwt:
+    secret: test-only-jwt-secret-0123456789-abcdefghij
+  admin:
+    email: admin@test.local
+    password: admin-test-password
+
+logging:
+  level:
+    org.hibernate.SQL: WARN
