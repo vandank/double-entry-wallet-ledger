@@ -2,6 +2,7 @@ package com.example.demo.ledger;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import org.hibernate.annotations.Immutable;
@@ -66,7 +67,8 @@ public class LedgerEntry {
 
     @PrePersist
     void onCreate() {
-        this.createdAt = Instant.now();
+        // Postgres TIMESTAMPTZ stores microseconds; truncate so the value we return equals what is stored.
+        this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public UUID getId() { return id; }

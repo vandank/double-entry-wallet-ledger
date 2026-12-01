@@ -9,16 +9,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.demo.api.dto.DepositRequest;
+import com.example.demo.api.dto.AmountRequest;
+import com.example.demo.api.dto.LedgerEntryResponse;
+import com.example.demo.api.dto.PageResponse;
 import com.example.demo.api.dto.TransactionResponse;
 import com.example.demo.api.dto.WalletResponse;
 import com.example.demo.service.AccountService;
+import com.example.demo.service.LedgerQueryService;
 import com.example.demo.service.LedgerService;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -28,10 +34,13 @@ public class WalletController {
 
     private final AccountService accountService;
     private final LedgerService ledgerService;
+    private final LedgerQueryService queryService;
 
-    public WalletController(AccountService accountService, LedgerService ledgerService) {
+    public WalletController(AccountService accountService, LedgerService ledgerService,
+                            LedgerQueryService queryService) {
         this.accountService = accountService;
         this.ledgerService = ledgerService;
+        this.queryService = queryService;
     }
 
     @GetMapping("/{walletId}")
@@ -43,7 +52,23 @@ public class WalletController {
     @ResponseStatus(HttpStatus.CREATED)
     public TransactionResponse deposit(@PathVariable UUID walletId,
                                        @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
-                                       @Valid @RequestBody DepositRequest request) {
+                                       @Valid @RequestBody AmountRequest request) {
         return ledgerService.deposit(walletId, request.amount(), idempotencyKey);
+    }
+
+    @PostMapping("/{walletId}/withdrawals")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TransactionResponse withdraw(@PathVariable UUID walletId,
+                                        @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
+                                        @Valid @RequestBody AmountRequest request) {
+        return ledgerService.withdraw(walletId, request.amount(), idempotencyKey);
+    }
+
+    /** Wallet statement, newest first: GET /api/wallets/{id}/entries?page=0&size=20 */
+    @GetMapping("/{walletId}/entries")
+    public PageResponse<LedgerEntryResponse> entries(@PathVariable UUID walletId,
+                                                     @RequestParam(defaultValue = "0") @Min(0) int page,
+                                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return queryService.history(walletId, page, size);
     }
 }

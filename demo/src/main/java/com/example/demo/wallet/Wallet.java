@@ -2,6 +2,7 @@ package com.example.demo.wallet;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import com.example.demo.exception.InsufficientFundsException;
@@ -63,7 +64,8 @@ public class Wallet {
 
     @PrePersist
     void onCreate() {
-        this.createdAt = Instant.now();
+        // Postgres TIMESTAMPTZ stores microseconds; truncate so the value we return equals what is stored.
+        this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public void credit(BigDecimal amount){

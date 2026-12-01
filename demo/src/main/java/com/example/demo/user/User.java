@@ -1,6 +1,7 @@
 package com.example.demo.user;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -50,7 +51,8 @@ public class User {
 
     @PrePersist
     void onCreate() {
-        this.createdAt = Instant.now();
+        // Postgres TIMESTAMPTZ stores microseconds; truncate so the value we return equals what is stored.
+        this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public UUID getId() { return id; }

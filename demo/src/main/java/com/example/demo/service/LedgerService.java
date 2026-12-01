@@ -1,73 +1,82 @@
 package com.example.demo.service;
 
 import java.math.BigDecimal;
-import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.example.demo.api.dto.TransactionResponse;
-import com.example.demo.exception.WalletNotFoundException;
-import com.example.demo.ledger.EntryDirection;
-import com.example.demo.ledger.LedgerEntry;
-import com.example.demo.ledger.LedgerEntryRepository;
+import com.example.demo.exception.SameWalletTransferException;
 import com.example.demo.ledger.LedgerTransaction;
-import com.example.demo.ledger.LedgerTransactionRepository;
-import com.example.demo.ledger.TransactionType;
-import com.example.demo.wallet.Wallet;
-import com.example.demo.wallet.WalletRepository;
-import com.example.demo.wallet.WalletType;
 
+/**
+ * Entry point for money movements, used by the controllers.
+ *
+ * Deliberately NOT @Transactional. It calls {@link LedgerPostingService} (which is), so each
+ * attempt runs in its own DB transaction. That lets it recover from the idempotency race:
+ *
+ * <pre>
+ *  request A (key K) ──► no row for K ──► lock, post ──► INSERT K ──► COMMIT ✔
+ *  request B (key K) ──► no row for K ──► waits for A's lock ...... ──► INSERT K ✖ unique violation
+ *                                                                      │ (B's transaction is now dead)
+ *                                     new transaction: read K's row ◄──┘ ──► return A's result
+ * </pre>
+ *
+ * Once Postgres reports an error, the failed transaction can't run more queries, so the
+ * recovery read MUST happen in a new transaction, which is why it lives in a separate bean
+ * from the @Transactional code. (A call to this.someMethod() would skip Spring's proxy.)
+ */
 @Service
 public class LedgerService {
 
-    private final WalletRepository walletRepository;
-    private final LedgerTransactionRepository transactionRepository;
-    private final LedgerEntryRepository entryRepository;
+    private final LedgerPostingService posting;
 
-    public LedgerService(WalletRepository walletRepository,
-                         LedgerTransactionRepository transactionRepository,
-                         LedgerEntryRepository entryRepository) {
-        this.walletRepository = walletRepository;
-        this.transactionRepository = transactionRepository;
-        this.entryRepository = entryRepository;
+    public LedgerService(LedgerPostingService posting) {
+        this.posting = posting;
     }
 
-    @Transactional
-    public TransactionResponse deposit(UUID walletId, BigDecimal amount, String idempotencyKey) {
-        // 1. Same key seen before? Return the original result instead of depositing again.
-        Optional<LedgerTransaction> existing = transactionRepository.findByIdempotencyKey(idempotencyKey);
-        if (existing.isPresent()) {
-            LedgerEntry credit = entryRepository
-                    .findByTransactionIdAndDirection(existing.get().getId(), EntryDirection.CREDIT)
-                    .orElseThrow(() -> new IllegalStateException("Transaction has no credit entry"));
-            return new TransactionResponse(
-                    existing.get().getId(), credit.getWallet().getId(),
-                    credit.getAmount(), credit.getBalanceAfter());
+    public TransactionResponse deposit(UUID walletId, BigDecimal amount, String key) {
+        String fingerprint = RequestFingerprint.deposit(walletId, amount);
+        return idempotent(key, fingerprint, () -> posting.deposit(walletId, amount, key, fingerprint));
+    }
+
+    public TransactionResponse withdraw(UUID walletId, BigDecimal amount, String key) {
+        String fingerprint = RequestFingerprint.withdrawal(walletId, amount);
+        return idempotent(key, fingerprint, () -> posting.withdraw(walletId, amount, key, fingerprint));
+    }
+
+    public TransactionResponse transfer(UUID fromWalletId, UUID toWalletId, BigDecimal amount, String key) {
+        if (fromWalletId.equals(toWalletId)) {
+            throw new SameWalletTransferException(fromWalletId);
         }
+        String fingerprint = RequestFingerprint.transfer(fromWalletId, toWalletId, amount);
+        return idempotent(key, fingerprint,
+                () -> posting.transfer(fromWalletId, toWalletId, amount, key, fingerprint));
+    }
 
-        // 2. Load both sides: the user's wallet and the "outside world" wallet.
-        //    Only USER wallets can receive deposits; the SYSTEM wallet id looks like "not found".
-        Wallet target = walletRepository.findByIdAndType(walletId, WalletType.USER)
-                .orElseThrow(() -> new WalletNotFoundException(walletId));
-        Wallet system = walletRepository.findByType(WalletType.SYSTEM)
-                .orElseThrow(() -> new IllegalStateException("System wallet is missing"));
+    private TransactionResponse idempotent(String key, String fingerprint, Supplier<TransactionResponse> attempt) {
+        try {
+            return attempt.get();
+        } catch (DataIntegrityViolationException ex) {
+            if (!isDuplicateIdempotencyKey(ex)) {
+                throw ex;
+            }
+            // Lost the race: another request with the same key committed first. Return its result
+            // (or a 422 if that request had a different payload).
+            return posting.findExisting(key, fingerprint).orElseThrow(() -> ex);
+        }
+    }
 
-        // 3. Record the business event.
-        LedgerTransaction tx = transactionRepository.save(new LedgerTransaction(
-                TransactionType.DEPOSIT, idempotencyKey, "Deposit", target.getUser()));
-
-        // 4. Move the money: money leaves the system wallet and arrives in the user's wallet.
-        system.debit(amount);
-        target.credit(amount);
-
-        // 5. Write the two ledger entries (the permanent record).
-        entryRepository.save(new LedgerEntry(
-                tx, system, EntryDirection.DEBIT, amount, system.getBalance()));
-        entryRepository.save(new LedgerEntry(
-                tx, target, EntryDirection.CREDIT, amount, target.getBalance()));
-
-        return new TransactionResponse(tx.getId(), target.getId(), amount, target.getBalance());
+    static boolean isDuplicateIdempotencyKey(DataIntegrityViolationException ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && LedgerTransaction.IDEMPOTENCY_KEY_CONSTRAINT.equalsIgnoreCase(cve.getConstraintName())) {
+                return true;
+            }
+        }
+        String message = ex.getMostSpecificCause().getMessage();
+        return message != null && message.contains(LedgerTransaction.IDEMPOTENCY_KEY_CONSTRAINT);
     }
 }
