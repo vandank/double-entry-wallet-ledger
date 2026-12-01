@@ -1,0 +1,9 @@
+# Local secrets for docker compose (see .env.example)
+.env
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

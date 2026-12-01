@@ -1,0 +1,13 @@
+# Running inside a container (compose.yml). Every secret and connection value comes from
+# environment variables (DB_URL, DB_USERNAME, DB_PASSWORD, APP_JWT_SECRET, APP_ADMIN_*),
+# which application.yml already references. Nothing secret is stored in this file.
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true      # /actuator/health/liveness and /readiness for orchestrators
+
+logging:
+  level:
+    root: INFO

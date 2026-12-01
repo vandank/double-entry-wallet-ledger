@@ -1,0 +1,7 @@
+# Keep the build context small and free of local artefacts/secrets.
+target/
+.vscode/
+.idea/
+*.iml
+HELP.md
+.env
