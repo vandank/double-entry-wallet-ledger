@@ -18,6 +18,7 @@ import com.example.demo.api.dto.ReconciliationReport;
 import com.example.demo.exception.WalletNotFoundException;
 import com.example.demo.ledger.LedgerEntryRepository;
 import com.example.demo.ledger.LedgerEntryRepository.LedgerTotals;
+import com.example.demo.security.AuthenticatedUser;
 import com.example.demo.wallet.WalletRepository;
 import com.example.demo.wallet.WalletType;
 
@@ -31,14 +32,18 @@ public class LedgerQueryService {
 
     private final WalletRepository walletRepository;
     private final LedgerEntryRepository entryRepository;
+    private final WalletAccessPolicy access;
 
-    public LedgerQueryService(WalletRepository walletRepository, LedgerEntryRepository entryRepository) {
+    public LedgerQueryService(WalletRepository walletRepository, LedgerEntryRepository entryRepository,
+                              WalletAccessPolicy access) {
         this.walletRepository = walletRepository;
         this.entryRepository = entryRepository;
+        this.access = access;
     }
 
-    /** Statement of a USER wallet. */
-    public PageResponse<LedgerEntryResponse> history(UUID walletId, int page, int size) {
+    /** Statement of a USER wallet (owner or admin). */
+    public PageResponse<LedgerEntryResponse> history(UUID walletId, int page, int size, AuthenticatedUser caller) {
+        access.requireOwnerOrAdmin(walletId, caller);
         if (!walletRepository.existsByIdAndType(walletId, WalletType.USER)) {
             throw new WalletNotFoundException(walletId);
         }

@@ -22,6 +22,10 @@ public interface WalletRepository extends JpaRepository<Wallet, UUID> {
 
     boolean existsByIdAndType(UUID id, WalletType type);
 
+    /** Just the owner's id: no need to load the whole wallet (or its balance) for an access check. */
+    @Query("select w.user.id from Wallet w where w.id = :id and w.type = :type")
+    Optional<UUID> findOwnerId(@Param("id") UUID id, @Param("type") WalletType type);
+
     /**
      * Loads a wallet AND row-locks it until the surrounding DB transaction ends
      * (PostgreSQL: SELECT ... FOR NO KEY UPDATE). Any other transaction that tries to lock the

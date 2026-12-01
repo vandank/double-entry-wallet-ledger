@@ -1,0 +1,18 @@
+# Local development on a laptop: Postgres from compose.yml on host port 5433.
+# These values are for local use ONLY. Real environments set the environment variables instead.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/walletdb
+    username: wallet
+    password: wallet123
+
+app:
+  jwt:
+    secret: local-dev-only-jwt-secret-change-me-0123456789
+  admin:
+    email: admin@wallet.local
+    password: admin-dev-password
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG      # print every SQL statement (learning aid)

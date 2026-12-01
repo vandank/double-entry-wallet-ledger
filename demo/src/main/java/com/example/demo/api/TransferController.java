@@ -1,6 +1,8 @@
 package com.example.demo.api;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.demo.api.dto.TransactionResponse;
 import com.example.demo.api.dto.TransferRequest;
+import com.example.demo.security.AuthenticatedUser;
 import com.example.demo.service.LedgerService;
 
 import jakarta.validation.Valid;
@@ -29,7 +32,9 @@ public class TransferController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TransactionResponse transfer(@RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
-                                        @Valid @RequestBody TransferRequest request) {
-        return ledgerService.transfer(request.fromWalletId(), request.toWalletId(), request.amount(), idempotencyKey);
+                                        @Valid @RequestBody TransferRequest request,
+                                        @AuthenticationPrincipal Jwt jwt) {
+        return ledgerService.transfer(request.fromWalletId(), request.toWalletId(), request.amount(),
+                idempotencyKey, AuthenticatedUser.from(jwt));
     }
 }

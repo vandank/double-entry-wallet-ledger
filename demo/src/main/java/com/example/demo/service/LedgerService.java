@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.example.demo.api.dto.TransactionResponse;
 import com.example.demo.exception.SameWalletTransferException;
 import com.example.demo.ledger.LedgerTransaction;
+import com.example.demo.security.AuthenticatedUser;
 
 /**
  * Entry point for money movements, used by the controllers.
@@ -32,25 +33,35 @@ import com.example.demo.ledger.LedgerTransaction;
 public class LedgerService {
 
     private final LedgerPostingService posting;
+    private final WalletAccessPolicy access;
 
-    public LedgerService(LedgerPostingService posting) {
+    public LedgerService(LedgerPostingService posting, WalletAccessPolicy access) {
         this.posting = posting;
+        this.access = access;
     }
 
-    public TransactionResponse deposit(UUID walletId, BigDecimal amount, String key) {
+    // Ownership is checked FIRST (before idempotency replay and before any row lock), so a caller
+    // can neither move money from, nor read replayed results of, a wallet that isn't theirs.
+
+    public TransactionResponse deposit(UUID walletId, BigDecimal amount, String key, AuthenticatedUser caller) {
+        access.requireOwner(walletId, caller);
         String fingerprint = RequestFingerprint.deposit(walletId, amount);
         return idempotent(key, fingerprint, () -> posting.deposit(walletId, amount, key, fingerprint));
     }
 
-    public TransactionResponse withdraw(UUID walletId, BigDecimal amount, String key) {
+    public TransactionResponse withdraw(UUID walletId, BigDecimal amount, String key, AuthenticatedUser caller) {
+        access.requireOwner(walletId, caller);
         String fingerprint = RequestFingerprint.withdrawal(walletId, amount);
         return idempotent(key, fingerprint, () -> posting.withdraw(walletId, amount, key, fingerprint));
     }
 
-    public TransactionResponse transfer(UUID fromWalletId, UUID toWalletId, BigDecimal amount, String key) {
+    /** The caller must own the SOURCE wallet; the destination can be any user's wallet. */
+    public TransactionResponse transfer(UUID fromWalletId, UUID toWalletId, BigDecimal amount, String key,
+                                        AuthenticatedUser caller) {
         if (fromWalletId.equals(toWalletId)) {
             throw new SameWalletTransferException(fromWalletId);
         }
+        access.requireOwner(fromWalletId, caller);
         String fingerprint = RequestFingerprint.transfer(fromWalletId, toWalletId, amount);
         return idempotent(key, fingerprint,
                 () -> posting.transfer(fromWalletId, toWalletId, amount, key, fingerprint));

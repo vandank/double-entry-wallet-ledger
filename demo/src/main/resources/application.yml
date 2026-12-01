@@ -1,28 +1,39 @@
+# Shared settings for every environment. Environment-specific values (DB location, secrets) come
+# from a profile file (application-<profile>.yml) or from environment variables.
 spring:
   application:
     name: wallet-service
+  profiles:
+    # Used when no profile is chosen (e.g. `mvnw spring-boot:run` on a laptop).
+    default: local
   datasource:
-    url: jdbc:postgresql://localhost:5433/walletdb
-    username: wallet
-    password: wallet123
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: validate          # Flyway owns the schema; Hibernate only checks it matches
     open-in-view: false
     properties:
       hibernate:
         jdbc:
           time_zone: UTC
 
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET}     # >= 32 bytes, never committed for real environments
+    ttl: 1h
+    issuer: wallet-service
+  admin:
+    email: ${APP_ADMIN_EMAIL:}
+    password: ${APP_ADMIN_PASSWORD:}
+
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
   endpoint:
     health:
-      show-details: always
-
-logging:
-  level:
-    org.hibernate.SQL: DEBUG
+      show-details: when-authorized   # details (db, disk) only for...
+      roles: ADMIN                    # ...callers with ROLE_ADMIN

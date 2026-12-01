@@ -3,6 +3,8 @@ package com.example.demo.api;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +20,7 @@ import com.example.demo.api.dto.LedgerEntryResponse;
 import com.example.demo.api.dto.PageResponse;
 import com.example.demo.api.dto.TransactionResponse;
 import com.example.demo.api.dto.WalletResponse;
+import com.example.demo.security.AuthenticatedUser;
 import com.example.demo.service.AccountService;
 import com.example.demo.service.LedgerQueryService;
 import com.example.demo.service.LedgerService;
@@ -44,31 +47,34 @@ public class WalletController {
     }
 
     @GetMapping("/{walletId}")
-    public WalletResponse get(@PathVariable UUID walletId) {
-        return accountService.getWallet(walletId);
+    public WalletResponse get(@PathVariable UUID walletId, @AuthenticationPrincipal Jwt jwt) {
+        return accountService.getWallet(walletId, AuthenticatedUser.from(jwt));
     }
 
     @PostMapping("/{walletId}/deposits")
     @ResponseStatus(HttpStatus.CREATED)
     public TransactionResponse deposit(@PathVariable UUID walletId,
                                        @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
-                                       @Valid @RequestBody AmountRequest request) {
-        return ledgerService.deposit(walletId, request.amount(), idempotencyKey);
+                                       @Valid @RequestBody AmountRequest request,
+                                       @AuthenticationPrincipal Jwt jwt) {
+        return ledgerService.deposit(walletId, request.amount(), idempotencyKey, AuthenticatedUser.from(jwt));
     }
 
     @PostMapping("/{walletId}/withdrawals")
     @ResponseStatus(HttpStatus.CREATED)
     public TransactionResponse withdraw(@PathVariable UUID walletId,
                                         @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
-                                        @Valid @RequestBody AmountRequest request) {
-        return ledgerService.withdraw(walletId, request.amount(), idempotencyKey);
+                                        @Valid @RequestBody AmountRequest request,
+                                        @AuthenticationPrincipal Jwt jwt) {
+        return ledgerService.withdraw(walletId, request.amount(), idempotencyKey, AuthenticatedUser.from(jwt));
     }
 
     /** Wallet statement, newest first: GET /api/wallets/{id}/entries?page=0&size=20 */
     @GetMapping("/{walletId}/entries")
     public PageResponse<LedgerEntryResponse> entries(@PathVariable UUID walletId,
                                                      @RequestParam(defaultValue = "0") @Min(0) int page,
-                                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return queryService.history(walletId, page, size);
+                                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+                                                     @AuthenticationPrincipal Jwt jwt) {
+        return queryService.history(walletId, page, size, AuthenticatedUser.from(jwt));
     }
 }
