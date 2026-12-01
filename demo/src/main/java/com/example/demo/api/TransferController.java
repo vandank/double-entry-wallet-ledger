@@ -19,6 +19,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "Transfers", description = "Move money between two users")
 @RestController
 @RequestMapping("/api/transfers")
 public class TransferController {

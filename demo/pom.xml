@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<springdoc.version>3.2.1</springdoc.version>
 	</properties>
 	<dependencies>
 		<!-- ============ Web, validation, persistence ============ -->
@@ -71,6 +72,13 @@
 		<dependency>
 			<groupId>com.github.ben-manes.caffeine</groupId>
 			<artifactId>caffeine</artifactId>
+		</dependency>
+
+		<!-- ============ API docs: OpenAPI 3 spec + Swagger UI (springdoc 3.x = Spring Boot 4) ============ -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
 		</dependency>
 
 		<!-- ============ Operations ============ -->

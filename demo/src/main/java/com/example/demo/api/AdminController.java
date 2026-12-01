@@ -17,7 +17,10 @@ import com.example.demo.service.LedgerQueryService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /** Operator endpoints. Restricted to the ADMIN role from Phase 4 (security) onwards. */
+@Tag(name = "Admin", description = "Operator views and ledger reconciliation (ADMIN role)")
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {

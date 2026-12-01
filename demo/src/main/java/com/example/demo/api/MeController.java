@@ -9,6 +9,9 @@ import com.example.demo.api.dto.MeResponse;
 import com.example.demo.security.AuthenticatedUser;
 import com.example.demo.service.AccountService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "Profile", description = "The logged-in user")
 @RestController
 public class MeController {
 

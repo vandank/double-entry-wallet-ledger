@@ -31,6 +31,9 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "Wallets", description = "Balances, deposits, withdrawals and statements of your own wallet")
 @RestController
 @RequestMapping("/api/wallets")
 public class WalletController {

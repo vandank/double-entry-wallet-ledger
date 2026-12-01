@@ -20,7 +20,12 @@ import com.example.demo.service.AccountService;
 
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /** Public endpoints: create an account, and exchange email + password for a JWT. */
+@Tag(name = "Authentication", description = "Sign up and obtain a JWT access token")
+@SecurityRequirements   // public endpoints: no token needed
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
