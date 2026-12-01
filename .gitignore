@@ -7,3 +7,6 @@
 *.iml
 .DS_Store
 Thumbs.db
+
+# Local assistant notes (kept on disk, not published)
+CLAUDE.md
