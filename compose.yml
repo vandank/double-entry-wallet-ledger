@@ -24,7 +24,7 @@ services:
       retries: 10
 
   app:
-    build: ./demo
+    build: ./wallet-service
     image: wallet-service:latest
     container_name: wallet-app
     depends_on:

@@ -1,5 +1,10 @@
 # Mini Digital Wallet & Ledger
 
+[![CI](https://github.com/vandank/double-entry-wallet-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/vandank/double-entry-wallet-ledger/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791)
+
 A wallet service built on a **double-entry, append-only ledger**: users can deposit, withdraw and
 transfer money (INR), and every money movement balances to the cent, even under heavy concurrency
 and client retries.
@@ -188,7 +193,7 @@ docker compose up -d --build    # Postgres + app on http://localhost:8080
 
 ```bash
 docker compose up -d postgres   # Postgres on localhost:5433
-cd demo
+cd wallet-service
 ./mvnw spring-boot:run          # Windows: .\mvnw.cmd spring-boot:run
 ```
 
@@ -206,7 +211,7 @@ In Docker, the admin comes from `APP_ADMIN_EMAIL` / `APP_ADMIN_PASSWORD`.
 ## Testing
 
 ```bash
-cd demo
+cd wallet-service
 ./mvnw verify      # needs Docker running (Testcontainers)
 ```
 
@@ -218,7 +223,7 @@ cd demo
 | Concurrency | 200 simultaneous opposite transfers, deposits and withdrawals: no deadlocks, exact balances. 20 identical requests: one transaction. 30 racing withdrawals: no overdraft. |
 | Invariants | Debits = credits, balances sum to 0, append-only triggers, drift detection, DB `CHECK` constraints |
 
-Coverage report: `demo/target/site/jacoco/index.html`. CI runs the same build on every push
+Coverage report: `wallet-service/target/site/jacoco/index.html`. CI runs the same build on every push
 (`.github/workflows/ci.yml`) and checks that the Docker image builds.
 
 ---
@@ -249,9 +254,9 @@ Coverage report: `demo/target/site/jacoco/index.html`. CI runs the same build on
 ├── .env.example                # documented secrets for compose
 ├── postman/                    # Postman collection
 ├── .github/workflows/ci.yml    # build + tests + image build
-└── demo/                       # Spring Boot application
+└── wallet-service/             # Spring Boot application
     ├── Dockerfile              # multi-stage, layered, non-root
-    └── src/main/java/com/example/demo
+    └── src/main/java/com/vandank/wallet
         ├── api/                # controllers, DTOs (records), GlobalExceptionHandler
         ├── service/            # LedgerService, LedgerPostingService, queries, access policy
         ├── security/           # SecurityConfig, JWT issuing, user details, admin bootstrap

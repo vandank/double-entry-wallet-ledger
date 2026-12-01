@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: demo
+        working-directory: wallet-service
     steps:
       - uses: actions/checkout@v5
 
@@ -23,7 +23,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: demo/pom.xml
+          cache-dependency-path: wallet-service/pom.xml
 
       # GitHub's Ubuntu runners have Docker, so the Testcontainers PostgreSQL tests run as-is.
       - name: Build, test and measure coverage
@@ -35,8 +35,8 @@ jobs:
         with:
           name: reports
           path: |
-            demo/target/surefire-reports/
-            demo/target/site/jacoco/
+            wallet-service/target/surefire-reports/
+            wallet-service/target/site/jacoco/
 
   docker-image:
     name: Docker image builds
@@ -45,4 +45,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Build image
-        run: docker build -t wallet-service:ci demo
+        run: docker build -t wallet-service:ci wallet-service
