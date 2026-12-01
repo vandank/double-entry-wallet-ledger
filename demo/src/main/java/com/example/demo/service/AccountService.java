@@ -2,11 +2,13 @@ package com.example.demo.service;
 
 import java.util.UUID;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.demo.api.dto.MeResponse;
+import com.example.demo.config.CacheConfig;
 import com.example.demo.api.dto.WalletResponse;
 import com.example.demo.exception.EmailAlreadyUsedException;
 import com.example.demo.exception.WalletNotFoundException;
@@ -57,6 +59,8 @@ public class AccountService {
         return WalletResponse.from(wallet);
     }
 
+    /** Cached per user. Safe: a record is immutable, and nothing in it changes after sign-up today. */
+    @Cacheable(cacheNames = CacheConfig.USER_PROFILES, key = "#userId")
     @Transactional(readOnly = true)
     public MeResponse me(UUID userId) {
         User user = userRepository.findById(userId)
